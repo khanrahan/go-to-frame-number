@@ -1,6 +1,6 @@
 """
 Script Name: Go to Frame Number
-Written By: Kieran Hanrahan
+Written by: Kieran Hanrahan
 
 Script Version: 3.0.1
 Flame Version: 2025
