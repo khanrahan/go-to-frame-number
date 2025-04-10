@@ -769,16 +769,16 @@ class GoToFrameNumber:
         self.grid.addWidget(self.frame_label, 0, 0)
         self.grid.addWidget(self.frame_slider, 0, 1)
 
-        self.hbox03 = QtWidgets.QHBoxLayout()
-        self.hbox03.addStretch(1)
-        self.hbox03.addWidget(self.cancel_btn)
-        self.hbox03.addWidget(self.ok_btn)
+        self.hbox = QtWidgets.QHBoxLayout()
+        self.hbox.addStretch(1)
+        self.hbox.addWidget(self.cancel_btn)
+        self.hbox.addWidget(self.ok_btn)
 
         self.vbox = QtWidgets.QVBoxLayout()
         self.vbox.setContentsMargins(20, 20, 20, 20)
         self.vbox.addLayout(self.grid)
         self.vbox.addSpacing(20)
-        self.vbox.addLayout(self.hbox03)
+        self.vbox.addLayout(self.hbox)
 
         self.window.setLayout(self.vbox)
 
