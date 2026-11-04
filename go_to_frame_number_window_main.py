@@ -55,23 +55,26 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
         """
         super().__init__(parent=parent_widget)
         self.title_version = title_version
-        self.frame_min = frame_min
-        self.frame_max = frame_max
         self._labels: dict[str, PyFlameLabel] = {}
         self._buttons: dict[str, PyFlameButton] = {}
         self._sliders: dict[str, PyFlameSlider] = {}
         self._shortcuts: dict[str, QtGui.QShortcut] = {}
         self._layouts: dict[str, QtWidgets.QLayout] = {}
-        self._init_window()
+        self._init_window(frame_min, frame_max)
 
     def _init_labels(self) -> None:
         """Initialize all label widgets used in the window."""
         self._labels['frame'] = PyFlameLabel('Frame')
 
-    def _init_sliders(self) -> None:
-        """Initialize all slider widgets used in the window."""
+    def _init_sliders(self, frame_min: int, frame_max: int) -> None:
+        """Initialize all slider widgets used in the window.
+
+        Args:
+            frame_min: Lowest frame number the slider allows.
+            frame_max: Highest frame number the slider allows.
+        """
         self._sliders['frame'] = PyFlameSlider(
-            self.frame_min, self.frame_min, self.frame_max, False)
+            frame_min, frame_min, frame_max, False)
 
     def _init_buttons(self) -> None:
         """Initialize all button widgets used in the window."""
@@ -111,12 +114,16 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
         self._layouts['vbox'].addSpacing(20)
         self._layouts['vbox'].addLayout(self._layouts['hbox'])
 
-    def _init_window(self) -> None:
+    def _init_window(self, frame_min: int, frame_max: int) -> None:
         """Build and configure the complete window interface.
 
         Sets window properties (size, style, title, flags), initializes all
         widgets (labels, sliders, buttons), arranges them in layouts, sets
         the main layout, and centers the window on screen.
+
+        Args:
+            frame_min: Lowest frame number the slider allows.
+            frame_max: Highest frame number the slider allows.
         """
         self.setMinimumSize(360, 130)
         self.setStyleSheet('background-color: #272727')
@@ -130,7 +137,7 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
 
         # Widgets
         self._init_labels()
-        self._init_sliders()
+        self._init_sliders(frame_min, frame_max)
         self._init_buttons()
         self._init_shortcuts()
 
