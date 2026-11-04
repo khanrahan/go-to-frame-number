@@ -36,11 +36,9 @@ To Install:
 """
 
 import flame
-from PySide6 import QtCore, QtGui, QtWidgets
+from PySide6 import QtWidgets
 
-from go_to_frame_number_pyflame_button import PyFlameButton
-from go_to_frame_number_pyflame_label import PyFlameLabel
-from go_to_frame_number_pyflame_slider import PyFlameSlider
+from go_to_frame_number_window_main import WindowMain
 
 TITLE = 'Go to Frame Number'
 VERSION_INFO = (3, 0, 1)
@@ -48,6 +46,9 @@ VERSION = '.'.join([str(num) for num in VERSION_INFO])
 TITLE_VERSION = f'{TITLE} v{VERSION}'
 
 MESSAGE_PREFIX = '[PYTHON]'
+FRAME_MIN = 1
+FRAME_MAX = 9999
+FRAME_START = 1
 
 
 class GoToFrameNumber:
@@ -67,19 +68,58 @@ class GoToFrameNumber:
         """
         self.selection = selection
 
-        self.frame = 1
+        self.frame = FRAME_START
 
         self.message(TITLE_VERSION)
         self.message(f'Script called from {__file__}')
 
         self.window_size = {'x': 360, 'y': 130}
 
-        self.main_window()
+        # Windows
+        self._windows = {
+            'parent': self._get_flame_parent(),
+            'main': None,
+        }
+        self._windows['main'] = WindowMain(
+            TITLE_VERSION, FRAME_START, FRAME_MIN, FRAME_MAX,
+            self._windows['parent'])
+
+        # Window Signals
+        self._windows['main'].signal_ok.connect(self.okay_button)
+        self._windows['main'].signal_cancel.connect(self.cancel_button)
+
+        self._windows['main'].show()
 
     @staticmethod
     def message(string):
         """Print message to shell window and append global MESSAGE_PREFIX."""
         print(' '.join([MESSAGE_PREFIX, string]))
+
+    @staticmethod
+    def _get_flame_parent():
+        """Get the Flame main window QtWidget for use as parent window.
+
+        Returns:
+            The Flame main window if found, otherwise None. QtWidgets can
+            accept None as a parent, so returning None is safe.
+        """
+        for widget in QtWidgets.QApplication.topLevelWidgets():
+            if widget.objectName() == 'CF Main Window':
+                return widget
+        GoToFrameNumber.message('Could not find Flame main window!')
+        return None
+
+    def okay_button(self):
+        """Execute when ok is pressed."""
+        self.frame = self._windows['main'].frame
+        self.go_to_frame()
+        self._windows['main'].close()
+        self.message('Done!')
+
+    def cancel_button(self):
+        """Execute when cancel is pressed."""
+        self._windows['main'].close()
+        self.message('Cancelled!')
 
     def go_to_frame(self):
         """Loop through the selections and move position to frame on each."""
@@ -87,82 +127,6 @@ class GoToFrameNumber:
             clip.current_time = self.frame
             self.message(f'{clip.name.get_value()} positioner moved to '
                          f'frame {self.frame}')
-
-    def main_window(self):
-        """The only popup window."""
-
-        def get_frame_number():
-            """Store frame number."""
-            self.frame = int(self.frame_slider.text())
-
-        def okay_button():
-            """Execute when ok is pressed."""
-            self.go_to_frame()
-            self.window.close()
-            self.message('Done!')
-
-        def cancel_button():
-            """Execute when cancel is pressed."""
-            self.window.close()
-            self.message('Cancelled!')
-
-        self.window = QtWidgets.QWidget()
-        self.window.setMinimumSize(self.window_size['x'], self.window_size['y'])
-        self.window.setStyleSheet('background-color: #272727')
-        self.window.setWindowTitle(TITLE_VERSION)
-
-        # FlameLineEdit class needs this
-        self.window.setFocusPolicy(QtCore.Qt.StrongFocus)
-
-        # Labels
-        self.frame_label = PyFlameLabel('Frame')
-
-        # Slider
-        self.frame_slider = PyFlameSlider(self.frame, 1, 9999, False)
-        self.frame_slider.textChanged.connect(get_frame_number)
-
-        # Buttons
-        self.ok_btn = PyFlameButton('Ok', okay_button, button_color='blue')
-        self.cancel_btn = PyFlameButton('Cancel', cancel_button)
-
-        # Shortcuts
-        self.shortcut_enter = QtGui.QShortcut(
-                QtGui.QKeySequence('Enter'), self.ok_btn, okay_button)
-        self.shortcut_escape = QtGui.QShortcut(
-                QtGui.QKeySequence('Escape'), self.cancel_btn, cancel_button)
-        self.shortcut_return = QtGui.QShortcut(
-                QtGui.QKeySequence('Return'), self.ok_btn, okay_button)
-
-        # Layout
-        self.grid = QtWidgets.QGridLayout()
-        self.grid.setVerticalSpacing(10)
-        self.grid.setHorizontalSpacing(10)
-
-        self.grid.addWidget(self.frame_label, 0, 0)
-        self.grid.addWidget(self.frame_slider, 0, 1)
-
-        self.hbox = QtWidgets.QHBoxLayout()
-        self.hbox.addStretch(1)
-        self.hbox.addWidget(self.cancel_btn)
-        self.hbox.addWidget(self.ok_btn)
-
-        self.vbox = QtWidgets.QVBoxLayout()
-        self.vbox.setContentsMargins(20, 20, 20, 20)
-        self.vbox.addLayout(self.grid)
-        self.vbox.addSpacing(20)
-        self.vbox.addLayout(self.hbox)
-
-        self.window.setLayout(self.vbox)
-
-        # Center Window
-        resolution = QtGui.QGuiApplication.primaryScreen().screenGeometry()
-
-        self.window.move(resolution.center().x() - self.window_size['x'] / 2,
-                         resolution.center().y() - self.window_size['y'] / 2)
-
-        self.window.show()
-
-        return self.window
 
 
 def scope_clip(selection):
