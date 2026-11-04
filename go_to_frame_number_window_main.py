@@ -55,11 +55,11 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
         """
         super().__init__(parent=parent_widget)
         self.title_version = title_version
-        self._labels: dict[str, PyFlameLabel] = {}
-        self._buttons: dict[str, PyFlameButton] = {}
-        self._sliders: dict[str, PyFlameSlider] = {}
-        self._shortcuts: dict[str, QtGui.QShortcut] = {}
-        self._layouts: dict[str, QtWidgets.QLayout] = {}
+        self._labels = {}
+        self._buttons = {}
+        self._sliders = {}
+        self._shortcuts = {}
+        self._layouts = {}
         self._init_window(frame_min, frame_max)
 
     def _init_labels(self) -> None:

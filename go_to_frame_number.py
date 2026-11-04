@@ -60,10 +60,11 @@ class GoToFrameNumber:
 
     Attributes:
         selection: Passed along by the Flame app.
+        _windows: Dictionary containing references to all GUI windows.
     """
 
     def __init__(self, selection: tuple[object, ...]) -> None:
-        """Start it up!
+        """Store the selection and show the main window.
 
         Args:
             selection: A tuple of the selected Flame PyClip or PySequence
@@ -141,7 +142,7 @@ class GoToFrameNumber:
 
 
 def scope_selection_media_panel(selection: tuple[object, ...]) -> bool:
-    """Filter for timeline objects.
+    """Return whether the menu item shows for this selection.
 
     Args:
         selection: Tuple of selected Flame objects to validate.
