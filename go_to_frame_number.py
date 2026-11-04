@@ -59,11 +59,7 @@ class GoToFrameNumber:
     """For moving the positioner to a frame number on a selection of timelines.
 
     Attributes:
-        frame: The destination frame number for the positioners stored as an
-            integer.
         selection: Passed along by the Flame app.
-        window_size: A dictionary of the starting X & Y dimension of the
-            window.
     """
 
     def __init__(self, selection: tuple[object, ...]) -> None:
@@ -75,12 +71,8 @@ class GoToFrameNumber:
         """
         self.selection = selection
 
-        self.frame = FRAME_START
-
         self._message(TITLE_VERSION)
         self._message(f'Script called from {__file__}')
-
-        self.window_size = {'x': 360, 'y': 130}
 
         # Windows
         self._windows = {
@@ -99,8 +91,12 @@ class GoToFrameNumber:
 
     @staticmethod
     def _message(string: str) -> None:
-        """Print message to shell window and append global MESSAGE_PREFIX."""
-        print(' '.join([MESSAGE_PREFIX, string]))
+        """Print message to shell window, prefixed with MESSAGE_PREFIX.
+
+        Args:
+            string: Message string to print.
+        """
+        print(MESSAGE_PREFIX, string)
 
     @staticmethod
     def _get_flame_parent() -> QtWidgets.QWidget | None:
@@ -117,23 +113,31 @@ class GoToFrameNumber:
         return None
 
     def _on_ok_clicked(self) -> None:
-        """Handle Ok button press."""
-        self.frame = self._windows['main'].frame
-        self._go_to_frame()
+        """Handle Ok button press.
+
+        Reads the frame number, closes the window, then moves the
+        positioners.
+        """
+        frame = self._windows['main'].frame
         self._windows['main'].close()
+        self._go_to_frame(frame)
         self._message('Done!')
 
     def _on_cancel_clicked(self) -> None:
         """Handle Cancel button press."""
-        self._windows['main'].close()
         self._message('Cancelled!')
+        self._windows['main'].close()
 
-    def _go_to_frame(self) -> None:
-        """Loop through the selections and move position to frame on each."""
-        for clip in self.selection:
-            clip.current_time = self.frame
-            self._message(f'{clip.name.get_value()} positioner moved to '
-                          f'frame {self.frame}')
+    def _go_to_frame(self, frame: int) -> None:
+        """Move the positioner of each selected clip or sequence.
+
+        Args:
+            frame: The destination frame number.
+        """
+        for item in self.selection:
+            item.current_time = frame
+            self._message(
+                f'{item.name.get_value()} positioner moved to frame {frame}')
 
 
 def scope_selection_media_panel(selection: tuple[object, ...]) -> bool:
