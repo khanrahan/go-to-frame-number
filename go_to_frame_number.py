@@ -80,8 +80,8 @@ class GoToFrameNumber:
             'main': None,
         }
         self._windows['main'] = WindowMain(
-            TITLE_VERSION, FRAME_START, FRAME_MIN, FRAME_MAX,
-            self._windows['parent'])
+            TITLE_VERSION, FRAME_MIN, FRAME_MAX, self._windows['parent'])
+        self._windows['main'].frame = FRAME_START
 
         # Window Signals
         self._windows['main'].signal_ok.connect(self._on_ok_clicked)

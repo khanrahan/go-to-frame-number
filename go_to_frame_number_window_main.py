@@ -36,7 +36,6 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
     def __init__(
             self,
             title_version: str,
-            frame_start: int,
             frame_min: int,
             frame_max: int,
             parent_widget: QtWidgets.QWidget | None = None
@@ -45,7 +44,6 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
 
         Args:
             title_version: Window title string to display.
-            frame_start: Frame number the slider starts on.
             frame_min: Lowest frame number the slider allows.
             frame_max: Highest frame number the slider allows.
             parent_widget: Optional parent Qt widget.
@@ -57,7 +55,6 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
         """
         super().__init__(parent=parent_widget)
         self.title_version = title_version
-        self.frame_start = frame_start
         self.frame_min = frame_min
         self.frame_max = frame_max
         self._labels: dict[str, PyFlameLabel] = {}
@@ -74,7 +71,7 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
     def _init_sliders(self) -> None:
         """Initialize all slider widgets used in the window."""
         self._sliders['frame'] = PyFlameSlider(
-            self.frame_start, self.frame_min, self.frame_max, False)
+            self.frame_min, self.frame_min, self.frame_max, False)
 
     def _init_buttons(self) -> None:
         """Initialize all button widgets used in the window."""
