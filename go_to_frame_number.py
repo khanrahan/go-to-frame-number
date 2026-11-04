@@ -125,8 +125,8 @@ class GoToFrameNumber:
 
     def _on_cancel_clicked(self) -> None:
         """Handle Cancel button press."""
-        self._message('Cancelled!')
         self._windows['main'].close()
+        self._message('Cancelled!')
 
     def _go_to_frame(self, frame: int) -> None:
         """Move the positioner of each selected clip or sequence.
