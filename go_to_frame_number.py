@@ -12,16 +12,16 @@ Update Date: 04.10.25
 
 Description:
 
-    Takes one or more selected clips and/or sequences and moves the positioner to a
-    specific frame number.
+    Takes one or more selected clips and/or sequences and moves the
+    positioner to a specific frame number.
 
 Menus:
 
-    Right-click selected clips and/or sequences on the Desktop Reels --> Navigate...
-    --> Go to Frame Number
+    Right-click selected clips and/or sequences on the Desktop Reels -->
+    Navigate... --> Go to Frame Number
 
-    Right-click selected clips and/or sequences in the Media Panel --> Navigate...
-    --> Go to Frame Number
+    Right-click selected clips and/or sequences in the Media Panel -->
+    Navigate... --> Go to Frame Number
 
 To Install:
 
@@ -33,7 +33,11 @@ To Install:
 
     For a specific user on Mac, copy this file to:
     /Users/<user_name>/Library/Preferences/Autodesk/flame/python/
-"""
+"""  # noqa: D205, D212, D415
+
+from __future__ import annotations
+
+from typing import Any
 
 import flame
 from PySide6 import QtWidgets
@@ -55,23 +59,26 @@ class GoToFrameNumber:
     """For moving the positioner to a frame number on a selection of timelines.
 
     Attributes:
-        frame: The destination frame number for the positioners stored as an integer.
+        frame: The destination frame number for the positioners stored as an
+            integer.
         selection: Passed along by the Flame app.
-        window_size: A dictorionary of the starting X & Y dimension of the window.
+        window_size: A dictionary of the starting X & Y dimension of the
+            window.
     """
 
-    def __init__(self, selection):
+    def __init__(self, selection: tuple[object, ...]) -> None:
         """Start it up!
 
         Args:
-            selection: A list of the selected Flame PyClip or PySequence objects.
+            selection: A tuple of the selected Flame PyClip or PySequence
+                objects.
         """
         self.selection = selection
 
         self.frame = FRAME_START
 
-        self.message(TITLE_VERSION)
-        self.message(f'Script called from {__file__}')
+        self._message(TITLE_VERSION)
+        self._message(f'Script called from {__file__}')
 
         self.window_size = {'x': 360, 'y': 130}
 
@@ -85,18 +92,18 @@ class GoToFrameNumber:
             self._windows['parent'])
 
         # Window Signals
-        self._windows['main'].signal_ok.connect(self.okay_button)
-        self._windows['main'].signal_cancel.connect(self.cancel_button)
+        self._windows['main'].signal_ok.connect(self._on_ok_clicked)
+        self._windows['main'].signal_cancel.connect(self._on_cancel_clicked)
 
         self._windows['main'].show()
 
     @staticmethod
-    def message(string):
+    def _message(string: str) -> None:
         """Print message to shell window and append global MESSAGE_PREFIX."""
         print(' '.join([MESSAGE_PREFIX, string]))
 
     @staticmethod
-    def _get_flame_parent():
+    def _get_flame_parent() -> QtWidgets.QWidget | None:
         """Get the Flame main window QtWidget for use as parent window.
 
         Returns:
@@ -106,31 +113,38 @@ class GoToFrameNumber:
         for widget in QtWidgets.QApplication.topLevelWidgets():
             if widget.objectName() == 'CF Main Window':
                 return widget
-        GoToFrameNumber.message('Could not find Flame main window!')
+        GoToFrameNumber._message('Could not find Flame main window!')
         return None
 
-    def okay_button(self):
-        """Execute when ok is pressed."""
+    def _on_ok_clicked(self) -> None:
+        """Handle Ok button press."""
         self.frame = self._windows['main'].frame
-        self.go_to_frame()
+        self._go_to_frame()
         self._windows['main'].close()
-        self.message('Done!')
+        self._message('Done!')
 
-    def cancel_button(self):
-        """Execute when cancel is pressed."""
+    def _on_cancel_clicked(self) -> None:
+        """Handle Cancel button press."""
         self._windows['main'].close()
-        self.message('Cancelled!')
+        self._message('Cancelled!')
 
-    def go_to_frame(self):
+    def _go_to_frame(self) -> None:
         """Loop through the selections and move position to frame on each."""
         for clip in self.selection:
             clip.current_time = self.frame
-            self.message(f'{clip.name.get_value()} positioner moved to '
-                         f'frame {self.frame}')
+            self._message(f'{clip.name.get_value()} positioner moved to '
+                          f'frame {self.frame}')
 
 
-def scope_clip(selection):
-    """Filter for timeline objects."""
+def scope_selection_media_panel(selection: tuple[object, ...]) -> bool:
+    """Filter for timeline objects.
+
+    Args:
+        selection: Tuple of selected Flame objects to validate.
+
+    Returns:
+        True if all items are PyClip or PySequence objects.
+    """
     valid_objects = (
             flame.PyClip,
             flame.PySequence)
@@ -138,12 +152,14 @@ def scope_clip(selection):
     return all(isinstance(item, valid_objects) for item in selection)
 
 
-def get_media_panel_custom_ui_actions():
-    """Python hook to add item to Media Panel or Desktop Reels right click menu."""
-    return [{'name': 'Navigate...',
-             'actions': [{'name': 'Go to Frame Number',
-                          'isVisible': scope_clip,
-                          'execute': GoToFrameNumber,
-                          'minimumVersion': '2025.0.0.0',
-                        }]
-            }]
+def get_media_panel_custom_ui_actions() -> list[dict[str, Any]]:
+    """Add right click menu item to Media Panel or Desktop Reels."""
+    menu_name = 'Navigate...'
+    action = {
+        'name': 'Go to Frame Number',
+        'isVisible': scope_selection_media_panel,
+        'execute': GoToFrameNumber,
+        'minimumVersion': '2025.0.0.0'
+    }
+    menu = {'name': menu_name, 'actions': [action]}
+    return [menu]

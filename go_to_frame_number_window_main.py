@@ -4,6 +4,8 @@ This module provides the WindowMain widget class for the main application
 interface.
 """
 
+from __future__ import annotations
+
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from go_to_frame_number_pyflame_button import PyFlameButton
@@ -58,11 +60,11 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
         self.frame_start = frame_start
         self.frame_min = frame_min
         self.frame_max = frame_max
-        self._labels = {}
-        self._buttons = {}
-        self._sliders = {}
-        self._shortcuts = {}
-        self._layouts = {}
+        self._labels: dict[str, PyFlameLabel] = {}
+        self._buttons: dict[str, PyFlameButton] = {}
+        self._sliders: dict[str, PyFlameSlider] = {}
+        self._shortcuts: dict[str, QtGui.QShortcut] = {}
+        self._layouts: dict[str, QtWidgets.QLayout] = {}
         self._init_window()
 
     def _init_labels(self) -> None:
