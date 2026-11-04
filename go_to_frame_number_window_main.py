@@ -74,7 +74,7 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
             frame_max: Highest frame number the slider allows.
         """
         self._sliders['frame'] = PyFlameSlider(
-            frame_min, frame_min, frame_max, False)
+            frame_min, frame_min, frame_max)
 
     def _init_buttons(self) -> None:
         """Initialize all button widgets used in the window."""
