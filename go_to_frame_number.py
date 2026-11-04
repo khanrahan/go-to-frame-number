@@ -2,13 +2,13 @@
 Script Name: Go to Frame Number
 Written by: Kieran Hanrahan
 
-Script Version: 3.0.1
+Script Version: 3.0.2
 Flame Version: 2025
 
 URL: http://github.com/khanrahan/go-to-frame-number
 
 Creation Date: 10.26.22
-Update Date: 04.10.25
+Update Date: 12.19.26
 
 Description:
 
@@ -44,7 +44,7 @@ import flame
 from go_to_frame_number_window_main import WindowMain
 
 TITLE = 'Go to Frame Number'
-VERSION_INFO = (3, 0, 1)
+VERSION_INFO = (3, 0, 2)
 VERSION = '.'.join([str(num) for num in VERSION_INFO])
 TITLE_VERSION = f'{TITLE} v{VERSION}'
 
