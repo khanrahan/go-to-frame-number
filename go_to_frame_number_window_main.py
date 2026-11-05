@@ -159,4 +159,4 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
 
     @frame.setter
     def frame(self, frame: int) -> None:
-        self._sliders['frame'].setValue(frame)
+        self._sliders['frame'].set_value(frame)

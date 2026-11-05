@@ -50,6 +50,7 @@ convention = "google"
 extend-ignore-names = [
     "paintEvent",
     "mousePressEvent",
+    "mouseReleaseEvent",
     "mouseMoveEvent",
 ]
 

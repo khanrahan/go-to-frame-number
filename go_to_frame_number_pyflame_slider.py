@@ -1,9 +1,9 @@
 """PyFlame Slider Widget Module.
 
-Script Version: 1.3.0
+Script Version: 2.0.0
 URL: http://www.github.com/khanrahan/
 Creation Date: 11.04.26
-Update Date: 11.04.26
+Update Date: 11.05.26
 
 Description:
     This module provides the PyFlameSlider widget class for creating
@@ -16,6 +16,8 @@ Credits:
 """
 
 import contextlib
+import operator
+import re
 from collections.abc import Callable
 from functools import partial
 from typing import NamedTuple
@@ -35,12 +37,35 @@ _CALC_ERRORS = (
     ZeroDivisionError,
 )
 
+# The calculator line may start with one of these, to apply it to the slider
+_OPERATORS = {
+    '+': operator.add,
+    '-': operator.sub,
+    '*': operator.mul,
+    '/': operator.truediv,
+}
+
+
+def _check_no_power(expression: str) -> None:
+    """Check that a calculator expression does not use the power operator.
+
+    Args:
+        expression: The expression to check.
+
+    Raises:
+        ValueError: If the expression contains '**'.
+    """
+    if '**' in expression:
+        raise ValueError('the power operator is not allowed')
+
 
 def _evaluate(expression: str) -> int | float:
     """Evaluate a calculator expression.
 
     The calculator only lets digits and arithmetic operators be typed, which
-    is why eval is used. A line such as '1,2' evaluates to a tuple though.
+    is why eval is used. Leading zeros are removed from each number first,
+    since Python rejects a number such as 007. The result is still checked to
+    be a number as a safeguard.
 
     Args:
         expression: The expression to evaluate.
@@ -50,10 +75,14 @@ def _evaluate(expression: str) -> int | float:
 
     Raises:
         TypeError: If the expression does not evaluate to a number.
+        ValueError: If the expression uses the power operator.
         OverflowError: If the number is too big to be a float.
         SyntaxError: If the expression is not valid.
         ZeroDivisionError: If the expression divides by zero.
     """
+    _check_no_power(expression)
+
+    expression = re.sub(r'(?<![\d.])0+(?=\d)', '', expression)
     result = eval(expression)
 
     if not isinstance(result, (int, float)):
@@ -130,17 +159,17 @@ class _SliderBar(QtWidgets.QSlider):
 
     def __init__(
             self,
-            start_value: int | float,
-            min_value: int | float,
-            max_value: int | float,
+            start_value: int,
+            min_value: int,
+            max_value: int,
             slider_width: int
     ) -> None:
         """Initialize the _SliderBar instance.
 
         Args:
             start_value: Initial position of the bar.
-            min_value: Minimum value of the bar.
-            max_value: Maximum value of the bar.
+            min_value: Minimum position of the bar.
+            max_value: Maximum position of the bar.
             slider_width: Width of the bar in pixels.
         """
         super().__init__()
@@ -182,8 +211,8 @@ class _CalculatorButton(QtWidgets.QPushButton):
             button_name: str,
             width: int,
             height: int,
-            connect: Callable[..., None],
-            parent: QtWidgets.QWidget
+            parent: QtWidgets.QWidget,
+            connect: Callable[..., None] | None = None
     ) -> None:
         """Initialize the _CalculatorButton instance.
 
@@ -191,8 +220,9 @@ class _CalculatorButton(QtWidgets.QPushButton):
             button_name: Text to display on the button.
             width: Fixed width of the button in pixels.
             height: Fixed height of the button in pixels.
-            connect: Callback to execute when the button is clicked.
             parent: Widget that owns the button.
+            connect: Callback to execute when the button is clicked. If None
+                the button is not connected to anything.
         """
         super().__init__()
 
@@ -201,7 +231,8 @@ class _CalculatorButton(QtWidgets.QPushButton):
         self.setMinimumSize(width, height)
         self.setMaximumSize(width, height)
         self.setFocusPolicy(QtCore.Qt.NoFocus)
-        self.clicked.connect(connect)
+        if connect is not None:
+            self.clicked.connect(connect)
         self.setStyleSheet(self._STYLESHEET)
 
 
@@ -242,7 +273,7 @@ class _Calculator(QtWidgets.QWidget):
     _HEIGHT = 280
     _CURSOR_OFFSET_X = 110
     _CURSOR_OFFSET_Y = 290
-    _ALLOWED_CHARACTERS = r'[0-9_,=,/,*,+,\-,.]+'
+    _ALLOWED_CHARACTERS = r'[0-9/*+\-.]+'
 
     _BUTTONS = (
         _ButtonSpec('', 'null', 2, 0),
@@ -289,6 +320,7 @@ class _Calculator(QtWidgets.QWidget):
         font: 14px 'Discreet'"""
 
     # Type hints for instance attributes
+    _actions: dict[str, Callable[..., None]]
     _clean_line: bool
     _line_edit: QtWidgets.QLineEdit
     _slider: 'PyFlameSlider'
@@ -305,6 +337,14 @@ class _Calculator(QtWidgets.QWidget):
 
         self._slider = slider
         self._clean_line = False
+        self._actions = {
+            'plus_minus': self._plus_minus,
+            'add': partial(self._add_sub, 'add'),
+            'sub': partial(self._add_sub, 'sub'),
+            'clear': self._clear,
+            'equals': self._equals,
+            'enter': self._enter,
+        }
 
         self.setMinimumSize(QtCore.QSize(self._WIDTH, self._HEIGHT))
         self.setMaximumSize(QtCore.QSize(self._WIDTH, self._HEIGHT))
@@ -358,20 +398,14 @@ class _Calculator(QtWidgets.QWidget):
         Returns:
             The new button, parented to the calculator.
         """
-        actions = {
-            'null': self._do_nothing,
-            'plus_minus': self._plus_minus,
-            'add': partial(self._add_sub, 'add'),
-            'sub': partial(self._add_sub, 'sub'),
-            'clear': self._clear,
-            'equals': self._equals,
-            'enter': self._enter,
-        }
-        connect = actions.get(spec.action) or partial(
-            self._button_press, spec.action)
+        # The blank button is disabled and not connected to anything
+        connect = None
+        if spec.action != 'null':
+            connect = self._actions.get(spec.action) or partial(
+                self._button_press, spec.action)
 
         button = _CalculatorButton(
-            spec.label, spec.width, spec.height, connect, self)
+            spec.label, spec.width, spec.height, self, connect)
 
         if spec.action == 'null':
             button.setDisabled(True)
@@ -379,9 +413,6 @@ class _Calculator(QtWidgets.QWidget):
             button.setStyleSheet(self._STYLESHEET_PLUS_MINUS)
 
         return button
-
-    def _do_nothing(self) -> None:
-        """Do nothing. Used by the blank button."""
 
     def _clear(self) -> None:
         """Empty the calculator line."""
@@ -412,98 +443,96 @@ class _Calculator(QtWidgets.QWidget):
     def _add_sub(self, key: str) -> None:
         """Add or subtract the calculator line to or from the slider value.
 
+        A line that is not valid is left as it is.
+
         Args:
             key: Either 'add' or 'sub'.
         """
         if self._line_edit.text() == '':
             self._line_edit.setText('0')
 
-        if '**' not in self._line_edit.text():
-            try:
-                calc_num = _evaluate(self._line_edit.text().lstrip('0'))
+        try:
+            calc_num = _evaluate(self._line_edit.text())
+        except _CALC_ERRORS:
+            return
 
-                self._line_edit.setText(str(calc_num))
+        self._line_edit.setText(str(calc_num))
 
-                calc_num = float(self._line_edit.text())
+        if key == 'add':
+            self._slider.set_value(self._slider.value() + calc_num)
+        else:
+            self._slider.set_value(self._slider.value() - calc_num)
 
-                if calc_num == 0:
-                    calc_num = 1
-                if key == 'add':
-                    self._slider.setValue(
-                        float(self._slider.text()) + float(calc_num))
-                else:
-                    self._slider.setValue(
-                        float(self._slider.text()) - float(calc_num))
-
-                self._clean_line = True
-            except _CALC_ERRORS:
-                pass
+        self._clean_line = True
 
     def _enter(self) -> None:
-        """Apply the calculator line to the slider and close the calculator."""
+        """Apply the calculator line to the slider and close the calculator.
+
+        If the line is not valid the slider is not changed and the calculator
+        stays open with the line as it was typed.
+        """
         if self._clean_line:
-            return self.close()
+            self.close()
+            return
 
         if self._line_edit.text():
             try:
                 # If only single number set slider value to that number
-                self._slider.setValue(float(self._line_edit.text()))
+                new_value = float(self._line_edit.text())
             except ValueError:
                 # Do math
-                new_value = self._calculate_entry()
-                self._slider.setValue(float(new_value))
+                try:
+                    new_value = self._calculate_entry()
+                except _CALC_ERRORS:
+                    return
+
+            self._slider.set_value(new_value)
 
         self._close_calculator()
 
     def _equals(self) -> None:
-        """Evaluate the calculator line and show the result."""
+        """Evaluate the calculator line and show the result.
+
+        If the line is not valid it is left as it is.
+        """
         if self._line_edit.text() == '':
             self._line_edit.setText('0')
 
-        if self._line_edit.text() != '0':
-            calc_line = self._line_edit.text().lstrip('0')
-        else:
-            calc_line = self._line_edit.text()
+        try:
+            calc = _evaluate(self._line_edit.text())
+        except _CALC_ERRORS:
+            return
 
-        if '**' not in self._line_edit.text():
-            try:
-                calc = _evaluate(calc_line)
-            except _CALC_ERRORS:
-                calc = 0
+        self._line_edit.setText(str(calc))
 
-            self._line_edit.setText(str(calc))
-        else:
-            self._line_edit.setText('1')
-
-    def _calculate_entry(self) -> int | float:
+    def _calculate_entry(self) -> float:
         """Evaluate the calculator line, relative to the slider if needed.
 
         A line starting with an operator is applied to the current slider
-        value. The result is also shown in the calculator line.
+        value. The result is also shown in the calculator line, which is left
+        as it is if the line is not valid.
 
         Returns:
             The result of the calculation.
+
+        Raises:
+            TypeError: If the line does not evaluate to a number.
+            ValueError: If the line uses the power operator.
+            OverflowError: If the result is too big to be a float.
+            SyntaxError: If the line is not valid.
+            ZeroDivisionError: If the line divides by zero.
         """
-        calc_line = self._line_edit.text().lstrip('0')
+        calc_line = self._line_edit.text()
+        calc_operator = _OPERATORS.get(calc_line[:1])
 
-        if '**' not in self._line_edit.text():
-            try:
-                if calc_line.startswith('+'):
-                    calc = float(self._slider.text()) + _evaluate(calc_line[1:])
-                elif calc_line.startswith('-'):
-                    calc = float(self._slider.text()) - _evaluate(calc_line[1:])
-                elif calc_line.startswith('*'):
-                    calc = float(self._slider.text()) * _evaluate(calc_line[1:])
-                elif calc_line.startswith('/'):
-                    calc = float(self._slider.text()) / _evaluate(calc_line[1:])
-                else:
-                    calc = _evaluate(calc_line)
-            except _CALC_ERRORS:
-                calc = 0
+        if calc_operator:
+            calc = calc_operator(
+                self._slider.value(), _evaluate(calc_line[1:]))
         else:
-            calc = 1
+            calc = _evaluate(calc_line)
 
-        self._line_edit.setText(str(float(calc)))
+        calc = float(calc)
+        self._line_edit.setText(str(calc))
 
         return calc
 
@@ -535,9 +564,9 @@ class PyFlameSlider(QtWidgets.QLineEdit):
             >>> slider = PyFlameSlider(0, -20, 20, slider_width=150)
 
         Change the range and drag step:
-            >>> slider.setMinimum(-100)
-            >>> slider.setMaximum(100)
-            >>> slider.setSteps(5)
+            >>> slider.set_minimum(-100)
+            >>> slider.set_maximum(100)
+            >>> slider.set_steps(5)
     """
 
     _DEFAULT_WIDTH = 110
@@ -546,6 +575,8 @@ class PyFlameSlider(QtWidgets.QLineEdit):
     _FLOAT_DRAG_DIVISOR = 100
     _CTRL_MULTIPLIER = 10
     _SHIFT_MULTIPLIER = 0.10
+    # QSlider only holds ints, so a float slider's bar works in hundredths
+    _BAR_SCALE = 100
 
     _STYLESHEET = _line_edit_stylesheet(
         color=PyFlameColors.TEXT_PRIMARY,
@@ -753,9 +784,8 @@ class PyFlameSlider(QtWidgets.QLineEdit):
         self._pos_at_press = None
 
         # Value
-        self.setValue(start_value)
+        self.set_value(start_value)
         self.setReadOnly(True)
-        self.textChanged.connect(self._clamp_value)
 
         # Focus policy
         self.setFocusPolicy(QtCore.Qt.NoFocus)
@@ -766,7 +796,10 @@ class PyFlameSlider(QtWidgets.QLineEdit):
 
         # Bar along the bottom of the widget
         self._slider_bar = _SliderBar(
-            start_value, min_value, max_value, slider_width)
+            self._bar_position(self.value()),
+            self._bar_position(min_value),
+            self._bar_position(max_value),
+            slider_width)
         self.textChanged.connect(self._sync_slider_bar)
 
         self._vbox = QtWidgets.QVBoxLayout(self)
@@ -781,16 +814,24 @@ class PyFlameSlider(QtWidgets.QLineEdit):
         """Apply the stylesheet used after a drag or the calculator."""
         self.setStyleSheet(self._STYLESHEET_RELEASED)
 
-    def _sync_slider_bar(self) -> None:
-        """Move the bar to match the current text."""
-        self._slider_bar.setValue(float(self.text()))
+    def _bar_position(self, value: int | float) -> int:
+        """Convert a value to a position on the bar.
 
-    def _clamp_value(self) -> None:
-        """Set the text to the minimum or maximum if outside the range."""
-        if int(self.value()) < self._min_value:
-            self.setText(str(self._min_value))
-        if int(self.value()) > self._max_value:
-            self.setText(str(self._max_value))
+        The bar is a QSlider, which only holds ints, so in float mode the
+        value is scaled up to keep its decimals.
+
+        Args:
+            value: The value to convert.
+
+        Returns:
+            The position on the bar.
+        """
+        scale = self._BAR_SCALE if self._value_is_float else 1
+        return round(value * scale)
+
+    def _sync_slider_bar(self) -> None:
+        """Move the bar to match the current value."""
+        self._slider_bar.setValue(self._bar_position(self.value()))
 
     def _get_steps_multiplier(self, event: QtGui.QMouseEvent) -> int | float:
         """Get the drag multiplier for the modifier keys held.
@@ -818,11 +859,11 @@ class PyFlameSlider(QtWidgets.QLineEdit):
         """
         if event.buttons() == QtCore.Qt.LeftButton:
             self._value_at_press = self.value()
-            self._pos_at_press = event.pos()
+            self._pos_at_press = event.position().toPoint()
             self.setCursor(QtGui.QCursor(QtCore.Qt.SizeHorCursor))
             self.setStyleSheet(self._STYLESHEET_PRESSED)
 
-    def mouseReleaseEvent(self, event: QtGui.QMouseEvent) -> None:  # noqa: N802
+    def mouseReleaseEvent(self, event: QtGui.QMouseEvent) -> None:
         """End a drag, opening the calculator if the mouse barely moved.
 
         Args:
@@ -834,14 +875,10 @@ class PyFlameSlider(QtWidgets.QLineEdit):
                 return
 
             # Open calculator if button is released within 10 pixels of click
-            x_range = range(
-                self._pos_at_press.x() - self._CLICK_TOLERANCE,
-                self._pos_at_press.x() + self._CLICK_TOLERANCE)
-            y_range = range(
-                self._pos_at_press.y() - self._CLICK_TOLERANCE,
-                self._pos_at_press.y() + self._CLICK_TOLERANCE)
+            delta = event.position().toPoint() - self._pos_at_press
 
-            if event.pos().x() in x_range and event.pos().y() in y_range:
+            if (abs(delta.x()) < self._CLICK_TOLERANCE
+                    and abs(delta.y()) < self._CLICK_TOLERANCE):
                 self._open_calculator()
             else:
                 self._set_released_style()
@@ -866,44 +903,62 @@ class PyFlameSlider(QtWidgets.QLineEdit):
             return
 
         steps_mult = self._get_steps_multiplier(event)
-        delta = event.pos().x() - self._pos_at_press.x()
+        delta = event.position().toPoint().x() - self._pos_at_press.x()
 
         if self._value_is_float:
             delta /= self._FLOAT_DRAG_DIVISOR  # adjust sensitivity
         delta *= self._steps * steps_mult
 
         value = self._value_at_press + delta
-        self.setValue(value)
+        self.set_value(value)
 
         super().mouseMoveEvent(event)
 
-    def setMinimum(self, value: int | float) -> None:  # noqa: N802
+    def set_minimum(self, value: int | float) -> None:
         """Set the minimum value.
+
+        The bar's range follows, and the current value is clamped to the new
+        range. The range has to be moved in an order that never inverts it,
+        so to move it all above the current maximum, set the maximum first.
 
         Args:
             value: New minimum value.
 
         Raises:
             TypeError: If value is not an int or float.
+            ValueError: If value is greater than the maximum. Nothing is
+                changed.
         """
         self._check_min_value(value)
+        self._check_value_range(value, self._max_value)
 
         self._min_value = value
+        self._slider_bar.setMinimum(self._bar_position(value))
+        self.set_value(self.value())
 
-    def setMaximum(self, value: int | float) -> None:  # noqa: N802
+    def set_maximum(self, value: int | float) -> None:
         """Set the maximum value.
+
+        The bar's range follows, and the current value is clamped to the new
+        range. The range has to be moved in an order that never inverts it,
+        so to move it all below the current minimum, set the minimum first.
 
         Args:
             value: New maximum value.
 
         Raises:
             TypeError: If value is not an int or float.
+            ValueError: If value is less than the minimum. Nothing is
+                changed.
         """
         self._check_max_value(value)
+        self._check_value_range(self._min_value, value)
 
         self._max_value = value
+        self._slider_bar.setMaximum(self._bar_position(value))
+        self.set_value(self.value())
 
-    def setSteps(self, steps: int | float) -> None:  # noqa: N802
+    def set_steps(self, steps: int | float) -> None:
         """Set the value change per pixel dragged.
 
         In integer mode the steps are never less than 1.
@@ -931,7 +986,7 @@ class PyFlameSlider(QtWidgets.QLineEdit):
             return float(self.text())
         return int(self.text())
 
-    def setValue(self, value: int | float) -> None:  # noqa: N802
+    def set_value(self, value: int | float) -> None:
         """Set the current value, clamped to the minimum and maximum.
 
         In float mode the value is kept to two decimal places.
@@ -944,11 +999,7 @@ class PyFlameSlider(QtWidgets.QLineEdit):
         """
         self._check_value(value)
 
-        if self._min_value is not None:
-            value = max(value, self._min_value)
-
-        if self._max_value is not None:
-            value = min(value, self._max_value)
+        value = min(max(value, self._min_value), self._max_value)
 
         if self._value_is_float:
             # Keep float values to two decimal places

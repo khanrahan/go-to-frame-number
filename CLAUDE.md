@@ -28,7 +28,7 @@ because Flame loads every `go_to_frame_number*.py` from one folder.
   and has no flame import.
 - Widgets: `_pyflame_button`, `_pyflame_colors`, `_pyflame_label`,
   `_pyflame_slider`, plus `_window_mixin` are copies of the pyflame-lib-knhn
-  library (`../pyflame-lib-knhn/`, `master` branch, v1.3.0), with only their
+  library (`../pyflame-lib-knhn/`, `master` branch, v2.0.0), with only their
   imports renamed (`pyflame_window_mixin` → `_window_mixin`). Fix them there
   first, then copy across.
 
