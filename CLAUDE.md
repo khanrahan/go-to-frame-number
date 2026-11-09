@@ -27,10 +27,12 @@ because Flame loads every `go_to_frame_number*.py` from one folder.
   connects them and reads `frame`. It takes the range and start as arguments
   and has no flame import.
 - Widgets: `_pyflame_button`, `_pyflame_colors`, `_pyflame_label`,
-  `_pyflame_slider`, plus `_window_mixin` are copies of the pyflame-lib-knhn
-  library (`../pyflame-lib-knhn/`, `master` branch, v2.0.0), with only their
-  imports renamed (`pyflame_window_mixin` → `_window_mixin`). Fix them there
-  first, then copy across.
+  `_pyflame_slider` and `_pyflame_window_mixin` are copies of the
+  pyflame-lib-knhn library (`../pyflame-lib-knhn/`, `master` branch,
+  v3.0.1), with only their imports renamed (`pyflame_` →
+  `go_to_frame_number_pyflame_`). Fix them there first, then copy across.
+  The controller gets the Flame parent window from
+  `WindowMain.get_flame_parent()`.
 
 ## Conventions
 
