@@ -11,7 +11,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from go_to_frame_number_pyflame_button import PyFlameButton
 from go_to_frame_number_pyflame_label import PyFlameLabel
 from go_to_frame_number_pyflame_slider import PyFlameSlider
-from go_to_frame_number_window_mixin import WindowMixin
+from go_to_frame_number_pyflame_window_mixin import WindowMixin
 
 
 class WindowMain(WindowMixin, QtWidgets.QWidget):
@@ -78,10 +78,18 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
 
     def _init_buttons(self) -> None:
         """Initialize all button widgets used in the window."""
-        self._buttons['ok'] = PyFlameButton(
-            'Ok', self.signal_ok.emit, button_color='blue')
-        self._buttons['cancel'] = PyFlameButton(
-            'Cancel', self.signal_cancel.emit)
+        self._buttons['ok'] = PyFlameButton('Ok', button_color='blue')
+        self._buttons['ok'].clicked.connect(self._emit_ok)
+        self._buttons['cancel'] = PyFlameButton('Cancel')
+        self._buttons['cancel'].clicked.connect(self._emit_cancel)
+
+    def _emit_ok(self) -> None:
+        """Emit signal_ok without the checked state clicked passes."""
+        self.signal_ok.emit()
+
+    def _emit_cancel(self) -> None:
+        """Emit signal_cancel without the checked state clicked passes."""
+        self.signal_cancel.emit()
 
     def _init_shortcuts(self) -> None:
         """Initialize all keyboard shortcuts used in the window."""

@@ -1,9 +1,9 @@
 """PyFlame Slider Widget Module.
 
-Script Version: 2.0.0
+Script Version: 3.0.1
 URL: http://www.github.com/khanrahan/
 Creation Date: 11.04.26
-Update Date: 11.05.26
+Update Date: 11.09.26
 
 Description:
     This module provides the PyFlameSlider widget class for creating
