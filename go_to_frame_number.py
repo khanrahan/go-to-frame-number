@@ -40,7 +40,6 @@ from __future__ import annotations
 from typing import Any
 
 import flame
-from PySide6 import QtWidgets
 
 from go_to_frame_number_window_main import WindowMain
 
@@ -77,9 +76,11 @@ class GoToFrameNumber:
 
         # Windows
         self._windows = {
-            'parent': self._get_flame_parent(),
+            'parent': WindowMain.get_flame_parent(),
             'main': None,
         }
+        if self._windows['parent'] is None:
+            self._message('Could not find Flame main window!')
         self._windows['main'] = WindowMain(
             TITLE_VERSION, FRAME_MIN, FRAME_MAX, self._windows['parent'])
         self._windows['main'].frame = FRAME_START
@@ -98,20 +99,6 @@ class GoToFrameNumber:
             string: Message string to print.
         """
         print(MESSAGE_PREFIX, string)
-
-    @staticmethod
-    def _get_flame_parent() -> QtWidgets.QWidget | None:
-        """Get the Flame main window QtWidget for use as parent window.
-
-        Returns:
-            The Flame main window if found, otherwise None. QtWidgets can
-            accept None as a parent, so returning None is safe.
-        """
-        for widget in QtWidgets.QApplication.topLevelWidgets():
-            if widget.objectName() == 'CF Main Window':
-                return widget
-        GoToFrameNumber._message('Could not find Flame main window!')
-        return None
 
     def _on_ok_clicked(self) -> None:
         """Handle Ok button press.
