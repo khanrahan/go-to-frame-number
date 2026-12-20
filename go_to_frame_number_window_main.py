@@ -158,7 +158,7 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
 
     @property
     def frame(self) -> int:
-        """Get or set the frame number on the slider.
+        """The frame number on the slider. Can be set.
 
         Returns:
             The frame number currently shown on the slider.
