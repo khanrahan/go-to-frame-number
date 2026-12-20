@@ -1,9 +1,9 @@
 """PyFlame Slider Widget Module.
 
-Script Version: 3.0.1
+Script Version: 3.1.0
 URL: http://www.github.com/khanrahan/
 Creation Date: 11.04.26
-Update Date: 11.09.26
+Update Date: 12.14.26
 
 Description:
     This module provides the PyFlameSlider widget class for creating
@@ -146,12 +146,12 @@ class _SliderBar(QtWidgets.QSlider):
     _STYLESHEET = f"""
         QSlider {{
             color: {PyFlameColors.BG_WIDGET_LIGHT};
-            background-color: rgb(39, 45, 53)}}
+            background-color: {PyFlameColors.SLIDER_BAR_BG}}}
         QSlider::groove {{
-            color: rgb(39, 45, 53);
-            background-color: rgb(39, 45, 53)}}
+            color: {PyFlameColors.SLIDER_BAR_BG};
+            background-color: {PyFlameColors.SLIDER_BAR_BG}}}
         QSlider::handle:horizontal {{
-            background-color: rgb(102, 102, 102);
+            background-color: {PyFlameColors.SLIDER_BAR_HANDLE};
             width: 3px}}
         QSlider::disabled {{
             color: {PyFlameColors.TEXT_SECONDARY};
@@ -303,7 +303,7 @@ class _Calculator(QtWidgets.QWidget):
     _STYLESHEET_WINDOW = f'background-color: {PyFlameColors.BG_DARKER}'
     _STYLESHEET_LABEL = f"""
         color: {PyFlameColors.TEXT_PRIMARY};
-        background-color: rgb(57, 57, 57);
+        background-color: {PyFlameColors.BG_DARK};
         font: 14px 'Discreet'"""
     _STYLESHEET_LINE_EDIT = f"""
         QLineEdit {{
